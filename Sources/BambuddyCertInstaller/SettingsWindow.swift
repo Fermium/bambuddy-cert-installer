@@ -64,7 +64,7 @@ struct GeneralPane: View {
 
             Section("Trusted Certificate") {
                 if let trusted = model.trusted {
-                    Text(Self.twoLines(trusted)).font(.caption.monospaced()).textSelection(.enabled)
+                    Text(Self.lines(trusted)).font(.caption.monospaced()).textSelection(.enabled)
                     HStack {
                         Spacer()
                         Button("Forget") { model.forgetTrust() }
@@ -96,11 +96,12 @@ struct GeneralPane: View {
         .onAppear { typed = model.address }
     }
 
-    /// 32 pairs as two lines of 16, so a line never splits a pair.
-    static func twoLines(_ fingerprint: String) -> String {
-        let pairs = fingerprint.split(separator: ":")
-        guard pairs.count > 16 else { return fingerprint }
-        return pairs.prefix(16).joined(separator: ":") + ":\n" + pairs.dropFirst(16).joined(separator: ":")
+    /// The fingerprint in lines of `pairs` bytes, broken only between bytes, so every line is the same length.
+    static func lines(_ fingerprint: String, pairs: Int = 16) -> String {
+        let bytes = fingerprint.split(separator: ":")
+        return stride(from: 0, to: bytes.count, by: pairs)
+            .map { bytes[$0..<min($0 + pairs, bytes.count)].joined(separator: ":") }
+            .joined(separator: ":\n")
     }
 
     private func save() {
