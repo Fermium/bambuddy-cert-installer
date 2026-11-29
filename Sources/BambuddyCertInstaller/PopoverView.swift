@@ -65,7 +65,7 @@ struct PopoverView: View {
             Text(model.changed ? "Trust it only if you changed it in Bambuddy." : "Compare it with Bambuddy's Settings › Virtual Printer page.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             if let cert = model.cert {
-                Text(GeneralPane.twoLines(cert.fingerprint)).font(.caption2.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(GeneralPane.lines(cert.fingerprint, pairs: 8)).font(.caption2.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     .padding(8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 6))
             }
@@ -73,8 +73,7 @@ struct PopoverView: View {
                 .buttonStyle(.borderedProminent).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(12)
-        .background(.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+        .card()
     }
 
     // MARK: Slicers
@@ -89,8 +88,7 @@ struct PopoverView: View {
                 SlicerRow(model: model, row: row)
             }
         }
-        .background(.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+        .card()
     }
 
     // MARK: Footer
@@ -107,6 +105,14 @@ struct PopoverView: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)
+    }
+}
+
+private extension View {
+    /// A solid section on the popover's glass: content stays opaque, so nothing shows through it.
+    func card() -> some View {
+        background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
     }
 }
 
