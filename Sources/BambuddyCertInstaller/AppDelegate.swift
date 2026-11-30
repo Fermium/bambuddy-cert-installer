@@ -1,8 +1,14 @@
 import AppKit
 import Combine
+import FermiumCore
+import FermiumUpdates
 import SwiftUI
 
-/// The menu bar shield: a click opens the popover, a right-click the menu.
+@MainActor
+enum Services {
+    static var updater: SparkleUpdater?
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = Model()
@@ -17,7 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await Snapshot.run(model, to: folder) }
             return
         }
-        Updater.current = Updater()
+        AppLog.configure(identity: .current(), categories: ["app"])
+        Services.updater = SparkleUpdater(live: true)
         if let button = statusItem.button {
             button.action = #selector(clicked)
             button.target = self
@@ -30,14 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.animates = true
         watch = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateIcon() }
         updateIcon()
-        // -settings and -popover open those at launch.
         let args = CommandLine.arguments
         if args.contains("-settings") { openSettings() }
         if args.contains("-popover") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { MainActor.assumeIsolated { self.showPopover() } } }
     }
 
-    /// Opening the app again, from Finder or Spotlight, shows the popover, or Settings when the menu bar item
-    /// is hidden: by System Settings › Menu Bar, or behind the notch.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if statusItem.isVisible, statusItem.button?.window?.occlusionState.contains(.visible) == true {
             showPopover()
@@ -83,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openBambuddy() { model.openBambuddy() }
     @objc private func checkAgain() { Task { await model.refresh() } }
     @objc private func openSettingsItem() { openSettings() }
-    @objc private func checkForUpdates() { Updater.current?.checkForUpdates() }
+    @objc private func checkForUpdates() { Services.updater?.checkForUpdates() }
 
     private func openSettings() {
         popover.performClose(nil)

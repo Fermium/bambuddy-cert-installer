@@ -5,55 +5,17 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  XCODE_VERSION: "26.6"
-
 jobs:
-  test:
-    runs-on: macos-26
-    timeout-minutes: 60              # notarisation can queue at Apple
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
-          swift --version
-      # The tests make throwaway certificates and a tiny signed app, and talk to fakes on loopback.
-      # The live tests stay off: they need a real Bambuddy and real slicers.
-      - name: Test
-        run: swift test
-      # Signed with the Developer ID and notarised, the way a release is, so a signing problem shows up here and not on
-      # release day. Pull requests from forks don't get the secrets and build ad hoc instead.
-      - name: Signing identity
-        env:
-          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
-          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
-          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
-        run: |
-          if [[ -z "$DEVELOPER_ID_P12" ]]; then
-            echo "::warning::No signing secrets here, so this build is ad hoc signed and not notarised."
-            exit 0
-          fi
-          scripts/ci-keychain.sh
-      - name: Build the app
-        run: UNIVERSAL=1 scripts/make-app.sh
-      # Signed with the hardened runtime by make-app.sh; notarised and stapled here, then checked the way
-      # Gatekeeper will.
-      - name: Notarise
-        if: env.SIGN_IDENTITY != ''
-        env:
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: |
-          scripts/notarize.sh "build/Bambuddy Cert Installer.app"
-          scripts/verify-signature.sh "build/Bambuddy Cert Installer.app"
-      - name: Remove the signing keychain
-        if: always()
-        run: scripts/ci-keychain.sh --cleanup
+  ci:
+    uses: Fermium/fermium-kit/.github/workflows/mac-ci.yml@v0.4.2
+    with:
+      kit-ref: v0.4.2
+      slug: bambuddy-cert-installer
+      smoke: swift run --package-path .build/checkouts/fermium-kit copycheck Sources
+    secrets: inherit
+    permissions:
+      contents: read

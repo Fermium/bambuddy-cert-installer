@@ -1,12 +1,8 @@
 import AppKit
 import CertKit
+import FermiumCore
 import Foundation
-import OSLog
-import ServiceManagement
 
-let log = Logger(subsystem: "com.fermium.bambuddy-cert-installer", category: "app")
-
-/// What the popover and Settings show: Bambuddy, its certificate, and each slicer.
 @MainActor
 final class Model: ObservableObject {
     struct Row: Identifiable {
@@ -24,12 +20,9 @@ final class Model: ObservableObject {
     @Published private(set) var busy: Set<String> = []
     @Published private(set) var lastCheck: Date?
     @Published var message: String?
-    /// What it did by itself, such as fixing a slicer after an update.
     @Published private(set) var note: String?
 
-    /// The fingerprint you confirmed. Anything else is refused until you confirm it again.
     @Published private(set) var trusted = UserDefaults.standard.string(forKey: Keys.trusted)
-    /// An address you typed. Empty means find it.
     @Published var address = UserDefaults.standard.string(forKey: Keys.address) ?? "" {
         didSet { UserDefaults.standard.set(address.trimmingCharacters(in: .whitespaces), forKey: Keys.address) }
     }
@@ -41,7 +34,6 @@ final class Model: ObservableObject {
         static let trusted = "trustedFingerprint", address = "bambuddyAddress", fix = "fixAfterUpdates", managed = "managedSlicers"
     }
 
-    /// Slicers you added the certificate to, by bundle ID: these get it back after an update.
     private var managed: Set<String> {
         get { Set(UserDefaults.standard.stringArray(forKey: Keys.managed) ?? []) }
         set { UserDefaults.standard.set(newValue.sorted(), forKey: Keys.managed) }
@@ -60,7 +52,6 @@ final class Model: ObservableObject {
     init() {
         Task {
             await refresh()
-            // The first look can run while macOS is still asking about the local network.
             for wait in [3, 10, 30] where cert == nil {
                 try? await Task.sleep(for: .seconds(wait))
                 await refresh()
@@ -73,7 +64,6 @@ final class Model: ObservableObject {
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.soon() }
         }
-        // A slicer that just quit may have updated itself, and can now be changed.
         center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             MainActor.assumeIsolated {
@@ -83,9 +73,7 @@ final class Model: ObservableObject {
         watchApplications()
     }
 
-    // MARK: Checking
 
-    /// A check a few seconds from now, so an update or a quit can finish first. Calls in between merge.
     func soon(_ seconds: Double = 5) {
         pending?.cancel()
         pending = Task {
@@ -95,8 +83,8 @@ final class Model: ObservableObject {
     }
 
     func refresh() async {
-        guard !checking else { log.info("check skipped: one is running"); return }
-        log.info("checking")
+        guard !checking else { AppLog.info("app", "check skipped: one is running"); return }
+        AppLog.info("app", "checking")
         checking = true
         defer { checking = false }
         let typed = address.trimmingCharacters(in: .whitespaces)
@@ -141,7 +129,7 @@ final class Model: ObservableObject {
         let running = Set(rows.filter { $0.slicer.isRunning }.map(\.id))
         guard slicers.contains(where: { managed.contains($0.bundleID) }) else { return }
         let result = await Task.detached { installer.fixUpdated(slicers, cert: cert, managed: managed, running: running) }.value
-        log.info("after-update check of \(slicers.count) slicers: fixed \(result.fixed.map(\.name), privacy: .public), failed \(result.failed.count)")
+        AppLog.info("app", "after-update check of \(slicers.count) slicers: fixed \(result.fixed.map(\.name)), failed \(result.failed.count)")
         if !result.fixed.isEmpty {
             note = "Added the certificate again to \(result.fixed.map(\.name).joined(separator: " and ")) after an update"
             await reloadSlicers()
@@ -149,20 +137,17 @@ final class Model: ObservableObject {
         if let (slicer, error) = result.failed.first { message = "\(slicer.name) updated. Adding the certificate again failed: \(error)" }
     }
 
-    /// An update replaces the slicer, so watch where slicers live. Anything changing there leads to one check
-    /// shortly after it settles, including this app's own changes, which then find nothing to do.
     private func watchApplications() {
         let folders = ["/Applications", FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications").path]
         watcher = FolderWatcher(folders) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.busy.isEmpty else { return }
-                log.info("Applications changed")
+                AppLog.info("app", "Applications changed")
                 self.soon(10)
             }
         }
     }
 
-    // MARK: Actions
 
     func trust() {
         guard let cert else { return }
@@ -201,32 +186,28 @@ final class Model: ObservableObject {
             } catch {
                 message = "\(error)"
             }
-            // The spinner stays until the row shows the result.
             await reloadSlicers()
             busy.remove(row.id)
         }
     }
 
-    /// Bambuddy's web page.
     func openBambuddy() {
         if let address = bambuddy?.address { NSWorkspace.shared.open(address) }
     }
 
-    // MARK: Open at login
+
+    let loginItem = LoginItem()
 
     var opensAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
+        get { loginItem.isOn }
         set {
-            do {
-                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            } catch {
-                message = "macOS didn't change Open at Login: \(error.localizedDescription)"
+            loginItem.set(newValue)
+            if let error = loginItem.lastError {
+                message = "macOS didn't change Open at Login: \(error)"
             }
             objectWillChange.send()
         }
     }
-
-    // MARK: Backups
 
     var backupSize: String {
         let files = FileManager.default.enumerator(at: installer.backups, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])
@@ -242,7 +223,6 @@ final class Model: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([installer.backups])
     }
 
-    /// "printers.lan", "192.168.1.50:8000" or a full URL. A bare name gets Bambuddy's usual port.
     static func server(from text: String) -> Bambuddy? {
         guard var parts = URLComponents(string: text.contains("://") ? text : "http://\(text)"), parts.host?.isEmpty == false else { return nil }
         if parts.port == nil, !text.contains("://") { parts.port = Bambuddy.port }

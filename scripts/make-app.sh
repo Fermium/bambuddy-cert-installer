@@ -1,10 +1,7 @@
 #!/bin/zsh
-# Builds "Bambuddy Cert Installer.app" into ./build, with Sparkle.framework in Contents/Frameworks (found through an
-# rpath), signed by scripts/sign-app.sh: ad hoc, or with the Developer ID when SIGN_IDENTITY names it.
 set -euo pipefail
 cd "${0:A:h}/.."
 VERSION="${VERSION:-0.1.0}"
-# UNIVERSAL=1 builds for Apple silicon and Intel, as releases do.
 arch=()
 [[ "${UNIVERSAL:-0}" == 1 ]] && arch=(--arch arm64 --arch x86_64)
 swift build -c release --product BambuddyCertInstaller "${arch[@]}"
@@ -37,6 +34,5 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
-# Ad hoc, or the Developer ID when SIGN_IDENTITY names it (see RELEASING.md).
-scripts/sign-app.sh "$app"
+"${KIT_SCRIPTS:-.build/checkouts/fermium-kit/scripts}/sign-app.sh" "$app"
 echo "built $app"
