@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds "Bambuddy Cert Installer.app" into ./build, with Sparkle.framework in Contents/Frameworks (found through an
-# rpath), signed ad hoc, the inside first.
+# rpath), signed by scripts/sign-app.sh: ad hoc, or with the Developer ID when SIGN_IDENTITY names it.
 set -euo pipefail
 cd "${0:A:h}/.."
 VERSION="${VERSION:-0.1.0}"
@@ -37,10 +37,6 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
-sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
-for part in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do
-  codesign --force --sign - --preserve-metadata=entitlements "$sparkle/$part" >/dev/null
-done
-codesign --force --sign - "$app/Contents/Frameworks/Sparkle.framework" >/dev/null
-codesign --force --sign - "$app"
+# Ad hoc, or the Developer ID when SIGN_IDENTITY names it (see RELEASING.md).
+scripts/sign-app.sh "$app"
 echo "built $app"
