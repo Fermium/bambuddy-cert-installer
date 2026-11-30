@@ -58,8 +58,8 @@ struct GeneralPane: View {
             } header: {
                 Text("Bambuddy")
             } footer: {
-                Text("Leave it empty to find Bambuddy automatically. Or type an address, such as bambuddy.lan or 192.168.1.50:8000.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text("Leave it empty to find Bambuddy automatically, or type an address such as bambuddy.lan or 192.168.1.50:8000")
+                    .footer()
             }
 
             Section("Trusted Certificate") {
@@ -70,7 +70,7 @@ struct GeneralPane: View {
                         Button("Forget") { model.forgetTrust() }
                     }
                 } else {
-                    Text("None yet. Trust it from the menu bar.").foregroundStyle(.secondary)
+                    Text("None yet. Trust one from the menu bar").foregroundStyle(.secondary)
                 }
             }
 
@@ -79,7 +79,7 @@ struct GeneralPane: View {
                 Toggle("Open at login", isOn: Binding(get: { model.opensAtLogin }, set: { model.opensAtLogin = $0 }))
             } footer: {
                 Text("An update puts back the slicer's own file. The app then adds the certificate again, once the slicer is closed.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .footer()
             }
 
             Section("Backups") {
@@ -110,6 +110,13 @@ struct GeneralPane: View {
     }
 }
 
+private extension Text {
+    /// A form footer: secondary, aligned with the rows above it.
+    func footer() -> some View {
+        foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct AboutView: View {
     /// nil in the snapshot mode, which shows the defaults.
     let updater: Updater?
@@ -130,11 +137,11 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            Image(systemName: "checkmark.shield.fill").font(.system(size: 72)).symbolRenderingMode(.hierarchical).foregroundStyle(.green)
+            Image(systemName: "checkmark.shield.fill").font(.system(size: 64)).symbolRenderingMode(.hierarchical).foregroundStyle(.secondary)
             Text("Bambuddy Cert Installer").font(.title.weight(.semibold)).padding(.top, 12)
-            Text(version).font(.callout).foregroundStyle(.secondary).textSelection(.enabled).padding(.top, 6)
+            Text(version).font(.callout).foregroundStyle(.secondary).textSelection(.enabled).padding(.top, 4)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Toggle("Check for updates automatically", isOn: $checks)
                     .onChange(of: checks) { _, on in updater?.checksAutomatically = on }
                 Toggle("Install updates automatically", isOn: $installs)
@@ -142,33 +149,28 @@ struct AboutView: View {
                     .disabled(!checks)
             }
             .toggleStyle(.checkbox)
-            .padding(.top, 18)
-            Button("Check for Updates…") { updater?.checkForUpdates() }.padding(.top, 10)
+            .padding(.top, 20)
+            Button("Check for Updates…") { updater?.checkForUpdates() }.padding(.top, 12)
 
-            VStack(spacing: 2) {
-                Text("© 2026 FERMIUM LTD")
+            VStack(spacing: 4) {
+                Text("© 2026 Fermium Ltd")
                 Link("Company number 12425065", destination: Self.companyURL).font(.callout)
             }
-            .padding(.top, 18)
+            .padding(.top, 20)
 
-            Button("MIT License") { showLicense = true }.padding(.top, 14)
-            Text("Not affiliated with Bambu Lab or Bambuddy.").font(.caption).foregroundStyle(.secondary).padding(.top, 10)
+            Button("MIT License") { showLicense = true }.padding(.top, 12)
+            Text("Not affiliated with Bambu Lab or Bambuddy").font(.subheadline).foregroundStyle(.secondary).padding(.top, 8)
 
             Divider().frame(width: 260).padding(.vertical, 20)
 
             Text("Questions or problems?").font(.headline)
-            Button {
-                NSWorkspace.shared.open(Self.issuesURL)
-            } label: {
-                Label("Open an Issue on GitHub", systemImage: "exclamationmark.bubble")
-            }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 8)
+            Button("Open an Issue on GitHub") { NSWorkspace.shared.open(Self.issuesURL) }
+                .padding(.top, 8)
             Spacer(minLength: 0)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(30)
+        .padding(32)
         .frame(width: 480, height: 540)
         .sheet(isPresented: $showLicense) { LicenseSheet() }
         .onAppear {
