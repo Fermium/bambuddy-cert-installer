@@ -1,10 +1,7 @@
 #!/bin/zsh
-# Builds "Bambuddy Cert Installer.app" into ./build, with Sparkle.framework in Contents/Frameworks (found through an
-# rpath), signed by scripts/sign-app.sh: ad hoc, or with the Developer ID when SIGN_IDENTITY names it.
 set -euo pipefail
 cd "${0:A:h}/.."
 VERSION="${VERSION:-0.1.0}"
-# UNIVERSAL=1 builds for Apple silicon and Intel, as releases do.
 arch=()
 [[ "${UNIVERSAL:-0}" == 1 ]] && arch=(--arch arm64 --arch x86_64)
 swift build -c release --product BambuddyCertInstaller "${arch[@]}"
@@ -13,6 +10,7 @@ app="build/Bambuddy Cert Installer.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp LICENSE "$app/Contents/Resources/LICENSE"
+cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp .build/checkouts/Sparkle/LICENSE "$app/Contents/Resources/LICENSE-Sparkle"
 cp "$bin/BambuddyCertInstaller" "$app/Contents/MacOS/BambuddyCertInstaller"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/BambuddyCertInstaller"
@@ -22,6 +20,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>com.fermium.bambuddy-cert-installer</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleName</key><string>Bambuddy Cert Installer</string>
   <key>CFBundleExecutable</key><string>BambuddyCertInstaller</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -37,6 +36,5 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
-# Ad hoc, or the Developer ID when SIGN_IDENTITY names it (see RELEASING.md).
-scripts/sign-app.sh "$app"
+"${KIT_SCRIPTS:-.build/checkouts/fermium-kit/scripts}/sign-app.sh" "$app"
 echo "built $app"

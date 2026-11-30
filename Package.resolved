@@ -1,6 +1,15 @@
 {
-  "originHash" : "3c46f66d0cf842599c78fdc19cf0e84a245611d85efcceaa59c48b1ab4441d67",
+  "originHash" : "a061d4ec458160f42a7ed622218d58430a40e0f1678e3705aec5eb0932c4323d",
   "pins" : [
+    {
+      "identity" : "fermium-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Fermium/fermium-kit",
+      "state" : {
+        "revision" : "62552962656a5e779f99a6793a6077d9a14b4892",
+        "version" : "0.4.2"
+      }
+    },
     {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
