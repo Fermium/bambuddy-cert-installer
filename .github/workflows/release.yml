@@ -15,7 +15,7 @@ env:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60              # notarisation can queue at Apple
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha256: ${{ steps.package.outputs.sha256 }}
@@ -32,8 +32,27 @@ jobs:
           echo "BUILD_NUMBER=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       - name: Test
         run: swift test
+      # The Developer ID identity and the notary key are org secrets on Fermium (see RELEASING.md).
+      - name: Signing identity
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: scripts/ci-keychain.sh
       - name: Build
         run: UNIVERSAL=1 scripts/make-app.sh
+      # Signed with the hardened runtime by make-app.sh; notarised and stapled here, then checked the way
+      # Gatekeeper will.
+      - name: Notarise
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          scripts/notarize.sh "build/Bambuddy Cert Installer.app"
+          scripts/verify-signature.sh "build/Bambuddy Cert Installer.app"
+      - name: Remove the signing keychain
+        if: always()
+        run: scripts/ci-keychain.sh --cleanup
       - name: Package
         id: package
         run: |
@@ -150,12 +169,12 @@ jobs:
         run: |
           cd tap
           cask=Casks/bambuddy-cert-installer.rb
-          # The first release adds the cask from this repo.
-          if [[ ! -f "$cask" ]]; then
-            mkdir -p Casks
-            cp ../source/packaging/homebrew/bambuddy-cert-installer.rb "$cask"
-            git add "$cask"
-          fi
+          # The cask is this repo's packaging/homebrew/bambuddy-cert-installer.rb with the version and hash filled
+          # in, so changes to it (like dropping the quarantine workaround once builds were notarised) ship with the
+          # release.
+          mkdir -p Casks
+          cp ../source/packaging/homebrew/bambuddy-cert-installer.rb "$cask"
+          git add "$cask"
           sed -E -i "s/^  version \".*\"/  version \"${VERSION}\"/" "$cask"
           sed -E -i "s/^  sha256 \".*\"/  sha256 \"${SHA}\"/" "$cask"
           git diff

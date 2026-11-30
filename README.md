@@ -36,7 +36,7 @@ Right-click the shield, or click the gear in the popover.
 
 ```sh
 swift test
-scripts/make-app.sh   # builds build/Bambuddy Cert Installer.app
+scripts/make-app.sh   # builds build/Bambuddy Cert Installer.app, ad hoc signed (releases: see RELEASING.md)
 ```
 
 `LIVE=1 swift test --filter live` checks your real Bambuddy and slicers without changing anything. `-snapshot <folder>` draws the popover and Settings into PNGs, offscreen.
