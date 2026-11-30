@@ -18,7 +18,7 @@ env:
 jobs:
   test:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60              # notarisation can queue at Apple
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
