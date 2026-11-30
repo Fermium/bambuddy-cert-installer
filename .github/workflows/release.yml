@@ -7,14 +7,13 @@ on:
 
 jobs:
   release:
-    uses: Fermium/fermium-kit/.github/workflows/mac-release.yml@v0.4.2
+    uses: Fermium/fermium-kit/.github/workflows/mac-release.yml@v0.4.4
     with:
-      kit-ref: v0.4.2
+      kit-ref: v0.4.4
       slug: bambuddy-cert-installer
       stamp-plist: false
       cask-source: github-release
       tap-required: true
-      release-notes: ${{ format('{0}/{1}/releases/tag/{2}', github.server_url, github.repository, github.ref_name) }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit
     permissions:
