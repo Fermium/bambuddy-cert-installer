@@ -10,6 +10,7 @@ app="build/Bambuddy Cert Installer.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp LICENSE "$app/Contents/Resources/LICENSE"
+cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp .build/checkouts/Sparkle/LICENSE "$app/Contents/Resources/LICENSE-Sparkle"
 cp "$bin/BambuddyCertInstaller" "$app/Contents/MacOS/BambuddyCertInstaller"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/BambuddyCertInstaller"
@@ -19,6 +20,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>com.fermium.bambuddy-cert-installer</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleName</key><string>Bambuddy Cert Installer</string>
   <key>CFBundleExecutable</key><string>BambuddyCertInstaller</string>
   <key>CFBundlePackageType</key><string>APPL</string>
