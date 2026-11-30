@@ -7,21 +7,21 @@ struct PopoverView: View {
     let openSettings: () -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             header
             if model.needsConfirming || model.changed { trustCard }
             if !model.rows.isEmpty || model.cert != nil { slicers }
             if let note = model.note {
-                Label(note, systemImage: "arrow.triangle.2.circlepath").font(.caption).foregroundStyle(.secondary)
+                Label(note, systemImage: "arrow.triangle.2.circlepath").font(.callout).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             }
             if let message = model.message {
-                Label(message, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
+                Label { Text(message) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }.font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             }
             footer
         }
-        .padding(18)
+        .padding(16)
         .frame(width: 320)
         .animation(.snappy, value: model.rows.map(\.state))
         .animation(.snappy, value: model.trusted)
@@ -30,17 +30,17 @@ struct PopoverView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Image(systemName: model.allGood ? "checkmark.shield.fill" : model.cert == nil ? "shield.slash" : "exclamationmark.shield.fill")
-                .font(.system(size: 44)).symbolRenderingMode(.hierarchical)
-                .foregroundStyle(model.allGood ? .green : model.cert == nil ? .secondary : Color.orange)
+                .font(.system(size: 40)).symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary).padding(.bottom, 4)
                 .contentTransition(.symbolEffect(.replace))
             Text(title).font(.headline)
             HStack(spacing: 4) {
                 if model.checking { ProgressView().controlSize(.mini) }
                 Text(subtitle)
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -62,7 +62,7 @@ struct PopoverView: View {
 
     private var trustCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(model.changed ? "Trust it only if you changed it in Bambuddy." : "Compare it with Bambuddy's Settings › Virtual Printer page.")
+            Text(model.changed ? "Trust it only if you changed it in Bambuddy" : "Compare it with Bambuddy's Settings › Virtual Printer page")
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             if let cert = model.cert {
                 Text(GeneralPane.lines(cert.fingerprint, pairs: 8)).font(.caption2.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
@@ -81,7 +81,7 @@ struct PopoverView: View {
     private var slicers: some View {
         VStack(spacing: 0) {
             if model.rows.isEmpty {
-                Text("No OrcaSlicer or Bambu Studio found.").font(.callout).foregroundStyle(.secondary).padding(12)
+                Text("No OrcaSlicer or Bambu Studio found").font(.callout).foregroundStyle(.secondary).padding(12)
             }
             ForEach(Array(model.rows.enumerated()), id: \.element.id) { i, row in
                 if i > 0 { Divider().padding(.leading, 52) }
@@ -121,17 +121,18 @@ private struct SlicerRow: View {
     let row: Model.Row
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: row.slicer.app.path)).resizable().frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(row.slicer.name)
                     if !row.version.isEmpty { Text(row.version).foregroundStyle(.tertiary) }
                 }
-                .font(.callout)
-                Label(status, systemImage: symbol).font(.caption).foregroundStyle(color).labelStyle(.titleAndIcon)
+                .font(.callout).lineLimit(1)
+                Label { Text(status).foregroundStyle(.secondary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                    .font(.subheadline)
             }
-            Spacer(minLength: 6)
+            Spacer(minLength: 8)
             if model.busy.contains(row.id) || row.state == nil {
                 ProgressView().controlSize(.small)
             } else if row.state?.trusted == false {
@@ -143,7 +144,7 @@ private struct SlicerRow: View {
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Undo")
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 8)
+        .padding(.horizontal, 12).padding(.vertical, 8)
     }
 
     private var status: String {

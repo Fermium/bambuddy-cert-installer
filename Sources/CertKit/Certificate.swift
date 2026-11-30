@@ -14,14 +14,14 @@ public enum CertError: Error, Equatable, CustomStringConvertible, Sendable {
 
     public var description: String {
         switch self {
-        case .notBambuddy(let address): "No Bambuddy certificate at \(address)."
-        case .notACertificate: "Bambuddy's reply isn't a single certificate."
-        case .fingerprintMismatch: "The certificate doesn't match the fingerprint Bambuddy sent with it."
-        case .expired: "Bambuddy's certificate has expired."
-        case .slicerRunning(let name): "Quit \(name) first."
+        case .notBambuddy(let address): "No Bambuddy certificate at \(address)"
+        case .notACertificate: "Bambuddy's reply isn't a single certificate"
+        case .fingerprintMismatch: "The certificate doesn't match the fingerprint Bambuddy sent with it"
+        case .expired: "Bambuddy's certificate has expired"
+        case .slicerRunning(let name): "Quit \(name) first"
         case .noPermission(let name): "macOS blocked the change to \(name). Allow Bambuddy Cert Installer in System Settings › Privacy & Security › App Management, and try again."
         case .signingFailed(let output): "Re-signing failed, and the change was undone: \(output)"
-        case .nothingToUndo: "There's no backup to restore."
+        case .nothingToUndo: "There's no backup to restore"
         }
     }
 }
